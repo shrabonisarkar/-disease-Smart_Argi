@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ArgoAI - Potato Leaf Disease Diagnostics</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="ArgoAI Diagnostic Hub utilizes EfficientNet-B0 and Grad-CAM layers to identify early blight, late blight, and healthy states in potato leaves with visual activation maps.">
+    <meta name="keywords" content="potato disease detection, leaf blight, early blight, late blight, machine learning, grad-cam, plant pathology, computer vision">
+    <meta name="author" content="ArgoAI Team">
+    
+    <!-- Style Sheets -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- jsPDF Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+    <!-- Header Section -->
+    <header>
+        <div class="logo-container">
+            <!-- SVG Leaf / Grid Logo -->
+            <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 3.5 1 8.8C19 16.5 15.5 20 11 20Z"></path>
+                <path d="M19 2c-2.26 4.33-5.27 7.14-8 10"></path>
+            </svg>
+            <span class="logo-text">ArgoAI</span>
+        </div>
+        <div class="connection-status">
+            <span class="status-dot checking" id="statusDot"></span>
+            <span id="statusText">Checking connection...</span>
+        </div>
+    </header>
+
+    <!-- Main Grid Layout -->
+    <main>
+        
+        <!-- Left Side: Upload Panel -->
+        <section class="card-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="17 8 12 3 7 8"></polyline>
+                        <line x1="12" y1="3" x2="12" y2="15"></line>
+                    </svg>
+                    Foliar Diagnostics
+                </h2>
+                <p class="panel-subtitle">Upload high-resolution potato leaf images for immediate anomaly classification</p>
+            </div>
+            
+            <!-- Error Alert Box -->
+            <div class="error-card" id="errorCard">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <line x1="12" y1="8" x2="12" y2="12"></line>
+                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <div id="errorMessage">Error text here.</div>
+            </div>
+
+            <!-- Upload Dropzone -->
+            <div class="dropzone-container" id="dropzone">
+                <input type="file" id="fileInput" accept="image/*" style="display: none;">
+                
+                <svg class="upload-icon" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+                </svg>
+                
+                <p class="dropzone-text">
+                    Drag and drop your leaf file here or <span>browse files</span>
+                </p>
+                
+                <p class="file-specs">Supports JPEG, JPG, PNG up to 10MB</p>
+
+                <!-- Hidden preview area placed inside uploader once chosen -->
+                <div class="preview-container" id="previewContainer">
+                    <img id="previewImage" class="preview-image" src="" alt="Foliage Pre-analysis preview">
+                    <div class="scan-overlay" id="scanOverlay">
+                        <div class="laser-line"></div>
+                        <div class="scan-text" id="scanProgressText">Initializing scanner...</div>
+                        <div class="scan-subtext">EfficientNet-B0 visual layers running</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="preview-actions">
+                <button type="button" class="btn btn-secondary" id="btnReset">Reset Space</button>
+                <button type="button" class="btn btn-primary" id="btnAnalyze" disabled>Run Diagnostics</button>
+            </div>
+        </section>
+
+        <!-- Right Side: Diagnostics Output Panel -->
+        <section class="card-panel">
+            <div class="panel-header">
+                <h2 class="panel-title">
+                    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                    </svg>
+                    Diagnosis Report
+                </h2>
+                <p class="panel-subtitle">Detailed classification metrics and visual attention overlays</p>
+            </div>
+
+            <!-- Empty State Placeholder -->
+            <div class="result-placeholder" id="resultPlaceholder">
+                <svg class="placeholder-illustration" fill="none" stroke="currentColor" stroke-width="1" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <p>Upload a leaf image and click "Run Diagnostics" to begin AI classification and generate target heatmaps.</p>
+            </div>
+
+            <!-- Diagnostic Results View -->
+            <div class="results-display" id="resultsDisplay">
+                
+                <!-- Classification Hero Block -->
+                <div class="diagnosis-hero">
+                    <div>
+                        <h4 style="font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; margin-bottom: 0.35rem; letter-spacing: 0.5px;">Classification</h4>
+                        <div class="diagnosis-badge" id="diagnosisLabel">-</div>
+                    </div>
+                    <div class="confidence-chart">
+                        <svg width="70" height="70" viewBox="0 0 70 70">
+                            <circle class="confidence-circle-bg" cx="35" cy="35" r="30"></circle>
+                            <circle class="confidence-circle-val" id="confidenceCircleVal" cx="35" cy="35" r="30"></circle>
+                        </svg>
+                        <div class="confidence-text-val" id="confidenceTextVal">0%</div>
+                    </div>
+                </div>
+
+                <!-- Compare tabs -->
+                <div class="tab-header">
+                    <button class="tab-btn" id="tabOriginal">Original Input</button>
+                    <button class="tab-btn active" id="tabGradcam">Grad-CAM Overlay</button>
+                </div>
+
+                <!-- Comparison display -->
+                <div class="tab-content">
+                    <div class="tab-panel" id="panelOriginal">
+                        <img id="resultOriginalImg" src="" alt="User supplied potato leaf">
+                    </div>
+                    <div class="tab-panel active" id="panelGradcam">
+                        <img id="resultGradcamImg" src="" alt="Grad-CAM visual attention model">
+                    </div>
+                </div>
+
+                <!-- Medical / Remedy details -->
+                <div class="info-card">
+                    <h3 class="info-title" id="diseaseTitle">Condition Profile</h3>
+                    <p class="info-desc" id="diseaseDesc"></p>
+                    
+                    <div class="info-remedy-title">Recommended Actions</div>
+                    <ul class="info-remedies" id="remedyList"></ul>
+                </div>
+
+                <!-- Download Report Action -->
+                <div class="report-actions">
+                    <button type="button" class="btn btn-primary btn-full" id="btnDownloadReport">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        Download PDF Report
+                    </button>
+                </div>
+
+            </div>
+        </main>
+
+    <!-- Footer -->
+    <footer>
+        <p>© 2026 ArgoAI Crop Analytics. All rights reserved.</p>
+        <p><a href="http://127.0.0.1:8000/" target="_blank">View API Specs</a></p>
+    </footer>
+
+    <!-- App Script -->
+    <script src="app.js"></script>
+</body>
+</html>
